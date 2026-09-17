@@ -13,7 +13,7 @@
       <span class="brand-mark">P</span>
       <span>PDFtoWord</span>
     </a>
-    <span class="private-badge">Private processing · V2.1</span>
+    <span class="private-badge">Private processing · V2.2</span>
   </header>
 
   <main>
@@ -59,17 +59,30 @@
     <section class="steps">
       <article><span>01</span><h3>Upload</h3><p>Select one or more PDFs or drag them into the converter.</p></article>
       <article><span>02</span><h3>Analyze & Convert</h3><p>Native text is converted directly; scanned pages are processed with OCR.</p></article>
-      <article><span>03</span><h3>Download</h3><p>One PDF returns a DOCX. Multiple PDFs are packaged in a ZIP.</p></article>
+      <article><span>03</span><h3>Download</h3><p>Each converted PDF returns an individual DOCX with download confirmation.</p></article>
     </section>
 
     <section class="privacy">
       <div>
-        <div class="eyebrow">V2.1 PROCESSING</div>
+        <div class="eyebrow">V2.2 INTERACTIVE PROCESSING</div>
         <h2>Built for real documents.<br>Including scanned PDFs.</h2>
       </div>
       <p>Files are processed in temporary workspaces. PDF signatures are validated, filenames are sanitized, and temporary files are removed after processing.</p>
     </section>
   </main>
+
+  <div id="downloadModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="downloadTitle" aria-describedby="downloadDescription" hidden>
+    <div class="modal-panel">
+      <div class="modal-eyebrow">DOWNLOAD</div>
+      <h2 id="downloadTitle">Confirm download</h2>
+      <p id="downloadDescription">Do you want to download this Word document?</p>
+      <div id="modalFileName" class="modal-file-name"></div>
+      <div class="modal-actions">
+        <button id="cancelDownloadBtn" type="button" class="modal-cancel">Cancel</button>
+        <button id="confirmDownloadBtn" type="button" class="modal-confirm">Download DOCX</button>
+      </div>
+    </div>
+  </div>
 
   <footer>
     <div>PDFtoWord</div>
