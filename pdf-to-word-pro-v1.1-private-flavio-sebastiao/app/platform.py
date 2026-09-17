@@ -66,8 +66,8 @@ def init_platform_db():
                 user_id INTEGER NOT NULL,
                 title TEXT NOT NULL,
                 source_filename TEXT,
-                source_type TEXT NOT NULL DEFAULT 'pdf',
-                status TEXT NOT NULL DEFAULT 'converted',
+                source_type TEXT NOT NULL DEFAULT 'docx',
+                status TEXT NOT NULL DEFAULT 'draft',
                 editor_html TEXT NOT NULL DEFAULT '',
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL,
@@ -241,11 +241,12 @@ def list_history(user_id: int | None, limit: int = 50):
     return [dict(row) for row in rows]
 
 
-def create_document(user_id: int, title: str, source_filename: str | None, source_type: str = "pdf", editor_html: str = ""):
+def create_document(user_id: int, title: str, source_filename: str | None = None, source_type: str = "docx", content_html: str = "", status: str = "draft"):
     now = time.time()
     with _connect() as db:
-        cursor = db.execute("INSERT INTO documents(user_id,title,source_filename,source_type,status,editor_html,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (user_id, title[:255], (source_filename or "")[:255], source_type[:32], "converted", editor_html, now, now))
-        return cursor.lastrowid
+        cursor = db.execute("INSERT INTO documents(user_id,title,source_filename,source_type,status,editor_html,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (user_id, title[:255] or "Untitled document", (source_filename or "")[:255], source_type[:32], status[:32] or "draft", content_html, now, now))
+        document_id = cursor.lastrowid
+    return get_document(user_id, document_id)
 
 
 def list_documents(user_id: int, limit: int = 50):
@@ -255,21 +256,40 @@ def list_documents(user_id: int, limit: int = 50):
     return [dict(row) for row in rows]
 
 
-def get_document(user_id: int, document_id: int):
+def get_document(user_id: int, document_id):
+    try:
+        document_id = int(document_id)
+    except (TypeError, ValueError):
+        return None
     with _connect() as db:
-        row = db.execute("SELECT * FROM documents WHERE id=? AND user_id=?", (document_id, user_id)).fetchone()
-    return dict(row) if row else None
+        row = db.execute("SELECT id,title,source_filename,source_type,status,editor_html,created_at,updated_at FROM documents WHERE id=? AND user_id=?", (document_id, user_id)).fetchone()
+    if not row:
+        return None
+    document = dict(row)
+    document["content_html"] = document.pop("editor_html")
+    return document
 
 
-def update_document(user_id: int, document_id: int, title: str | None = None, editor_html: str | None = None):
-    document = get_document(user_id, document_id)
-    if not document:
+def update_document(user_id: int, document_id, title: str | None = None, content_html: str | None = None, status: str | None = None):
+    current = get_document(user_id, document_id)
+    if not current:
+        return None
+    new_title = current["title"] if title is None else title[:255] or "Untitled document"
+    new_html = current["content_html"] if content_html is None else content_html
+    new_status = current["status"] if status is None else status[:32] or current["status"]
+    with _connect() as db:
+        db.execute("UPDATE documents SET title=?,editor_html=?,status=?,updated_at=? WHERE id=? AND user_id=?", (new_title, new_html, new_status, time.time(), int(document_id), user_id))
+    return get_document(user_id, document_id)
+
+
+def delete_document(user_id: int, document_id):
+    try:
+        document_id = int(document_id)
+    except (TypeError, ValueError):
         return False
-    new_title = document["title"] if title is None else title[:255]
-    new_html = document["editor_html"] if editor_html is None else editor_html
     with _connect() as db:
-        db.execute("UPDATE documents SET title=?,editor_html=?,updated_at=? WHERE id=? AND user_id=?", (new_title, new_html, time.time(), document_id, user_id))
-    return True
+        cursor = db.execute("DELETE FROM documents WHERE id=? AND user_id=?", (document_id, user_id))
+    return cursor.rowcount > 0
 
 
 def platform_status():
