@@ -111,9 +111,20 @@ def ocr_page_to_docx(page, index, output_dir):
 def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
     pdf = fitz.open(pdf_path)
     page_docs = []
+    modes = []
     try:
         for index, page in enumerate(pdf):
-            page_docs.append(ocr_page_to_docx(page, index, work_dir) if page_needs_ocr(page) else page_to_docx(pdf, index, work_dir))
+            if page_needs_ocr(page):
+                page_docs.append(ocr_page_to_docx(page, index, work_dir))
+                modes.append("ocr")
+                continue
+            try:
+                page_docs.append(page_to_docx(pdf, index, work_dir))
+                modes.append("native")
+            except Exception:
+                # A single difficult page must not discard the rest of the document.
+                page_docs.append(ocr_page_to_docx(page, index, work_dir))
+                modes.append("ocr-fallback")
     finally:
         pdf.close()
     if not page_docs:
@@ -126,6 +137,7 @@ def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
         composer.save(str(docx_path))
     finally:
         composer.reset()
+    return modes
 
 def convert_single(pdf_path, docx_path, work_dir):
     pdf = fitz.open(pdf_path)
@@ -134,14 +146,23 @@ def convert_single(pdf_path, docx_path, work_dir):
     finally:
         pdf.close()
     if any(flags):
-        mixed_pdf_to_docx(pdf_path, docx_path, work_dir)
-        return "ocr" if all(flags) else "mixed"
+        modes = mixed_pdf_to_docx(pdf_path, docx_path, work_dir)
+        return "ocr" if all(mode == "ocr" for mode in modes) else "mixed"
     converter = Converter(str(pdf_path))
     try:
-        converter.convert(str(docx_path))
+        try:
+            converter.convert(str(docx_path))
+            return "native"
+        except Exception:
+            # Retry page-by-page so one difficult layout does not fail the whole PDF.
+            converter.close()
+            modes = mixed_pdf_to_docx(pdf_path, docx_path, work_dir)
+            return "mixed" if any(mode != "native" for mode in modes) else "native"
     finally:
-        converter.close()
-    return "native"
+        try:
+            converter.close()
+        except Exception:
+            pass
 
 async def save_upload(upload, target):
     filename = upload.filename or ""
