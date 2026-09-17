@@ -42,6 +42,7 @@ def inspect_page(page) -> dict:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     list_items = sum(bool(_LIST_RE.match(line)) for line in lines)
     tables = _table_count(page)
+    columns = _column_count(blocks)
 
     font_sizes = []
     try:
@@ -68,13 +69,12 @@ def inspect_page(page) -> dict:
     # A small logo/photo plus substantial selectable text is not OCR-only.
     image_coverage = min(image_area / page_area, 1.0)
     needs_ocr = len(text) < 20 or (not words and image_coverage >= 0.08)
-    columns = _column_count(blocks)
     complexity = min(
         100,
         len(blocks) * 2
         + len(images) * 5
         + len(drawings)
-        + tables * 8
+        + tables * 10
         + max(0, columns - 1) * 12,
     )
 
@@ -92,6 +92,13 @@ def inspect_page(page) -> dict:
         "max_font_size": max_font,
         "needs_ocr": needs_ocr,
         "complexity": complexity,
+        "layout": {
+            "has_tables": tables > 0,
+            "has_images": len(images) > 0,
+            "has_lists": list_items > 0,
+            "has_columns": columns > 1,
+            "image_heavy": image_coverage >= 0.35,
+        },
     }
 
 
