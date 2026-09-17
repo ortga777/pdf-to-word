@@ -2,8 +2,10 @@ const fileInput = document.getElementById("fileInput");
 const chooseBtn = document.getElementById("chooseBtn");
 const dropzone = document.getElementById("dropzone");
 const statusBox = document.getElementById("status");
+const progressTrack = document.querySelector(".progress-track");
 const progressBar = document.getElementById("progressBar");
 const progressText = document.getElementById("progressText");
+const progressValue = document.getElementById("progressValue");
 const fileList = document.getElementById("fileList");
 const convertBtn = document.getElementById("convertBtn");
 const converterCard = document.querySelector(".converter-card");
@@ -19,7 +21,8 @@ function setStatus(message) {
 function setProgress(value, label = "") {
   const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
   progressBar.style.width = `${safeValue}%`;
-  progressBar.setAttribute("aria-valuenow", String(safeValue));
+  progressTrack.setAttribute("aria-valuenow", String(safeValue));
+  progressValue.textContent = `${safeValue}%`;
   if (label) progressText.textContent = label;
 }
 
@@ -104,7 +107,7 @@ async function convert() {
     const infoResponse = await fetch("/api/convert-info", { method: "POST", body: formData });
     if (!infoResponse.ok) throw new Error(await parseErrorResponse(infoResponse, "Could not analyze the PDF files."));
     const info = await infoResponse.json();
-    const ocrPages = info.files.reduce((sum, item) => sum + (Number(item.ocr_pages) || 0), 0);
+    const ocrPages = Array.isArray(info.files) ? info.files.reduce((sum, item) => sum + (Number(item.ocr_pages) || 0), 0) : 0;
 
     setProgress(55, ocrPages ? "OCR detected" : "Structure ready");
     convertBtn.textContent = "Converting…";
