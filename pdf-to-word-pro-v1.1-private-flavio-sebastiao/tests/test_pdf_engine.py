@@ -25,6 +25,17 @@ def make_text_with_image_pdf(path: Path) -> None:
     document.close()
 
 
+def make_layout_pdf(path: Path) -> None:
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((60, 70), "LEFT COLUMN\nThis is the first text column.")
+    page.insert_text((330, 70), "RIGHT COLUMN\nThis is the second text column.")
+    page.insert_text((60, 180), "- List item one\n- List item two")
+    page.draw_rect(fitz.Rect(60, 260, 240, 340))
+    document.save(path)
+    document.close()
+
+
 def test_preflight_detects_native_text_pdf(tmp_path):
     pdf_path = tmp_path / "native.pdf"
     make_pdf(pdf_path)
@@ -59,3 +70,18 @@ def test_intelligence_exposes_engine_metadata(tmp_path):
     assert "columns_pages" in report
     assert "average_complexity" in report
     assert report["structure"]["lists_detected"] is False
+    assert "layout_profile" in report
+
+
+def test_layout_preflight_detects_columns_lists_and_layout_profile(tmp_path):
+    pdf_path = tmp_path / "layout.pdf"
+    make_layout_pdf(pdf_path)
+
+    report = inspect_pdf(pdf_path)
+    page = report["pages"][0]
+
+    assert page["columns"] >= 2
+    assert page["lists"] >= 2
+    assert page["layout"]["has_columns"] is True
+    assert page["layout"]["has_lists"] is True
+    assert page["complexity"] > 0
