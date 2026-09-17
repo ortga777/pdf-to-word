@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PDF to Word Professional workspace for account, conversion history and API keys.">
+<title>Workspace — PDF to Word</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.workspace{max-width:1100px;margin:0 auto;padding:56px 22px}.panel{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:24px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#111;color:#fff;margin:7px 0}button{padding:11px 15px;border-radius:10px;border:0;cursor:pointer}.primary{background:#fff;color:#111}.muted{opacity:.7}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.item{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}code{word-break:break-all}.notice{margin-top:10px;min-height:22px}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/">PDFtoWord</a><span class="private-badge">WORKSPACE · V2.4</span></header>
+<main class="workspace">
+<div class="eyebrow">PROFESSIONAL WORKSPACE</div><h1>Account, history and API access</h1><p class="muted">Manage your conversion workspace without changing the core PDF conversion flow.</p>
+<section id="authPanel" class="panel grid">
+<div><h2>Create account</h2><input id="regEmail" type="email" placeholder="Email"><input id="regPassword" type="password" placeholder="Password (8+ characters)"><button class="primary" onclick="register()">Create account</button></div>
+<div><h2>Sign in</h2><input id="loginEmail" type="email" placeholder="Email"><input id="loginPassword" type="password" placeholder="Password"><button class="primary" onclick="login()">Sign in</button></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel"><div class="row"><strong id="userEmail"></strong><button onclick="logout()">Sign out</button><a class="muted" href="/">Back to converter</a></div><div id="notice" class="notice"></div></div>
+<div class="grid"><div class="panel"><h2>Recent conversions</h2><div id="history" class="muted">Loading…</div></div><div class="panel"><h2>API keys</h2><input id="keyName" value="My application"><button class="primary" onclick="createKey()">Create API key</button><div id="keys" class="muted">Loading…</div></div></div>
+</section>
+</main>
+<footer><div>PDFtoWord</div><div>© 2026 FLÁVIO SEBASTIÃO · All rights reserved.</div></footer>
+<script>
+const $=id=>document.getElementById(id); const notice=m=>$('notice').textContent=m;
+async function api(url,opt={}){const r=await fetch(url,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opt.headers||{})},...opt});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||'Request failed');return d}
+async function refresh(){const d=await api('/api/auth/me');if(!d.authenticated){$('authPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');return}$('authPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('userEmail').textContent=d.user.email;const h=await api('/api/workspace/history');$('history').innerHTML=h.items.length?h.items.map(x=>`<div class="item"><strong>${escapeHtml(x.filename)}</strong><br><span class="muted">${x.pages} pages · ${escapeHtml(x.mode)} · ${new Date(x.created_at*1000).toLocaleString()}</span></div>`).join(''):'No conversions yet.';const k=await api('/api/keys');$('keys').innerHTML=k.items.length?k.items.map(x=>`<div class="item"><strong>${escapeHtml(x.name)}</strong><br><span class="muted">${escapeHtml(x.key_prefix)}…</span> <button onclick="revokeKey(${x.id})">Revoke</button></div>`).join(''):'No API keys yet.'}
+async function register(){try{await api('/api/auth/register',{method:'POST',body:JSON.stringify({email:$('regEmail').value,password:$('regPassword').value})});notice('Account created.');await refresh()}catch(e){notice(e.message)}}
+async function login(){try{await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:$('loginEmail').value,password:$('loginPassword').value})});await refresh()}catch(e){$('notice').textContent=e.message}}
+async function logout(){await api('/api/auth/logout',{method:'POST'});await refresh()}
+async function createKey(){try{const d=await api('/api/keys',{method:'POST',body:JSON.stringify({name:$('keyName').value})});notice('API key created. Copy it now: '+d.key);await refresh()}catch(e){notice(e.message)}}
+async function revokeKey(id){try{await api('/api/keys/'+id,{method:'DELETE'});await refresh()}catch(e){notice(e.message)}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+refresh().catch(e=>notice(e.message));
+</script>
+</body></html>
