@@ -61,7 +61,20 @@ def init_platform_db():
                 created_at REAL NOT NULL,
                 FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
             );
+            CREATE TABLE IF NOT EXISTS documents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                source_filename TEXT,
+                source_type TEXT NOT NULL DEFAULT 'pdf',
+                status TEXT NOT NULL DEFAULT 'converted',
+                editor_html TEXT NOT NULL DEFAULT '',
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
             CREATE INDEX IF NOT EXISTS idx_history_user_created ON conversion_history(user_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_documents_user_updated ON documents(user_id, updated_at DESC);
             """
         )
 
@@ -89,10 +102,7 @@ def create_user(email: str, password: str):
         raise ValueError("Password must contain at least 8 characters.")
     try:
         with _connect() as db:
-            cursor = db.execute(
-                "INSERT INTO users(email, password_hash, created_at) VALUES(?,?,?)",
-                (email, _password_hash(password), time.time()),
-            )
+            cursor = db.execute("INSERT INTO users(email, password_hash, created_at) VALUES(?,?,?)", (email, _password_hash(password), time.time()))
             return cursor.lastrowid, email
     except sqlite3.IntegrityError as exc:
         raise ValueError("An account with this email already exists.") from exc
@@ -141,9 +151,7 @@ def _jwt_decode(token: str):
         payload = json.loads(_unb64(payload_b64).decode("utf-8"))
         if header.get("alg") != JWT_ALGORITHM or header.get("typ") != "JWT":
             return None
-        if int(payload.get("exp", 0)) <= int(time.time()):
-            return None
-        if payload.get("type") != "access":
+        if int(payload.get("exp", 0)) <= int(time.time()) or payload.get("type") != "access":
             return None
         return payload
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, UnicodeDecodeError):
@@ -157,20 +165,10 @@ def create_session(user_id: int) -> str:
         if not user:
             raise ValueError("User account not found.")
         db.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
-    token = _jwt_encode({
-        "sub": str(user_id),
-        "role": user["role"],
-        "type": "access",
-        "iat": now,
-        "exp": now + SESSION_TTL,
-        "jti": secrets.token_urlsafe(18),
-    })
+    token = _jwt_encode({"sub": str(user_id), "role": user["role"], "type": "access", "iat": now, "exp": now + SESSION_TTL, "jti": secrets.token_urlsafe(18)})
     digest = hashlib.sha256(token.encode()).hexdigest()
     with _connect() as db:
-        db.execute(
-            "INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)",
-            (digest, user_id, now + SESSION_TTL, now),
-        )
+        db.execute("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)", (digest, user_id, now + SESSION_TTL, now))
     return token
 
 
@@ -186,10 +184,7 @@ def get_user_from_session(token: str | None):
         return None
     digest = hashlib.sha256(token.encode()).hexdigest()
     with _connect() as db:
-        row = db.execute(
-            "SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>?",
-            (digest, user_id, time.time()),
-        ).fetchone()
+        row = db.execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>?", (digest, user_id, time.time())).fetchone()
     return dict(row) if row else None
 
 
@@ -205,10 +200,7 @@ def create_api_key(user_id: int, name: str):
     raw = "ptw_" + secrets.token_urlsafe(30)
     digest = hashlib.sha256(raw.encode()).hexdigest()
     with _connect() as db:
-        cursor = db.execute(
-            "INSERT INTO api_keys(user_id,name,key_hash,key_prefix,created_at) VALUES(?,?,?,?,?)",
-            (user_id, name.strip()[:80] or "Default key", digest, raw[:12], time.time()),
-        )
+        cursor = db.execute("INSERT INTO api_keys(user_id,name,key_hash,key_prefix,created_at) VALUES(?,?,?,?,?)", (user_id, name.strip()[:80] or "Default key", digest, raw[:12], time.time()))
         return cursor.lastrowid, raw
 
 
@@ -217,10 +209,7 @@ def authenticate_api_key(raw: str | None):
         return None
     digest = hashlib.sha256(raw.encode()).hexdigest()
     with _connect() as db:
-        row = db.execute(
-            "SELECT u.*, k.id AS api_key_id FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=? AND k.revoked_at IS NULL",
-            (digest,),
-        ).fetchone()
+        row = db.execute("SELECT u.*, k.id AS api_key_id FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=? AND k.revoked_at IS NULL", (digest,)).fetchone()
         if row:
             db.execute("UPDATE api_keys SET last_used_at=? WHERE id=?", (time.time(), row["api_key_id"]))
     return dict(row) if row else None
@@ -228,10 +217,7 @@ def authenticate_api_key(raw: str | None):
 
 def list_api_keys(user_id: int):
     with _connect() as db:
-        rows = db.execute(
-            "SELECT id,name,key_prefix,created_at,last_used_at,revoked_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC",
-            (user_id,),
-        ).fetchall()
+        rows = db.execute("SELECT id,name,key_prefix,created_at,last_used_at,revoked_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC", (user_id,)).fetchall()
     return [dict(row) for row in rows]
 
 
@@ -242,10 +228,7 @@ def revoke_api_key(user_id: int, key_id: int):
 
 def add_history(user_id: int | None, filename: str, pages: int, mode: str, status: str):
     with _connect() as db:
-        cursor = db.execute(
-            "INSERT INTO conversion_history(user_id,filename,pages,mode,status,created_at) VALUES(?,?,?,?,?,?)",
-            (user_id, filename[:255], max(0, int(pages)), mode[:32], status[:32], time.time()),
-        )
+        cursor = db.execute("INSERT INTO conversion_history(user_id,filename,pages,mode,status,created_at) VALUES(?,?,?,?,?,?)", (user_id, filename[:255], max(0, int(pages)), mode[:32], status[:32], time.time()))
         return cursor.lastrowid
 
 
@@ -254,21 +237,40 @@ def list_history(user_id: int | None, limit: int = 50):
         return []
     limit = max(1, min(limit, 100))
     with _connect() as db:
-        rows = db.execute(
-            "SELECT id,filename,pages,mode,status,created_at FROM conversion_history WHERE user_id=? ORDER BY created_at DESC LIMIT ?",
-            (user_id, limit),
-        ).fetchall()
+        rows = db.execute("SELECT id,filename,pages,mode,status,created_at FROM conversion_history WHERE user_id=? ORDER BY created_at DESC LIMIT ?", (user_id, limit)).fetchall()
     return [dict(row) for row in rows]
 
 
+def create_document(user_id: int, title: str, source_filename: str | None, source_type: str = "pdf", editor_html: str = ""):
+    now = time.time()
+    with _connect() as db:
+        cursor = db.execute("INSERT INTO documents(user_id,title,source_filename,source_type,status,editor_html,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (user_id, title[:255], (source_filename or "")[:255], source_type[:32], "converted", editor_html, now, now))
+        return cursor.lastrowid
+
+
+def list_documents(user_id: int, limit: int = 50):
+    limit = max(1, min(limit, 100))
+    with _connect() as db:
+        rows = db.execute("SELECT id,title,source_filename,source_type,status,created_at,updated_at FROM documents WHERE user_id=? ORDER BY updated_at DESC LIMIT ?", (user_id, limit)).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_document(user_id: int, document_id: int):
+    with _connect() as db:
+        row = db.execute("SELECT * FROM documents WHERE id=? AND user_id=?", (document_id, user_id)).fetchone()
+    return dict(row) if row else None
+
+
+def update_document(user_id: int, document_id: int, title: str | None = None, editor_html: str | None = None):
+    document = get_document(user_id, document_id)
+    if not document:
+        return False
+    new_title = document["title"] if title is None else title[:255]
+    new_html = document["editor_html"] if editor_html is None else editor_html
+    with _connect() as db:
+        db.execute("UPDATE documents SET title=?,editor_html=?,updated_at=? WHERE id=? AND user_id=?", (new_title, new_html, time.time(), document_id, user_id))
+    return True
+
+
 def platform_status():
-    return {
-        "database": "sqlite",
-        "database_path": str(DB_PATH),
-        "persistent_storage_configured": bool(os.getenv("PLATFORM_DB_PATH")),
-        "authentication": True,
-        "authentication_protocol": "JWT HS256",
-        "workspace_history": True,
-        "api_keys": True,
-        "rate_limit_per_minute": RATE_LIMIT_PER_MINUTE,
-    }
+    return {"database": "sqlite", "database_path": str(DB_PATH), "persistent_storage_configured": bool(os.getenv("PLATFORM_DB_PATH")), "authentication": True, "authentication_protocol": "JWT HS256", "workspace_history": True, "workspace_documents": True, "api_keys": True, "rate_limit_per_minute": RATE_LIMIT_PER_MINUTE}
