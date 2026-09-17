@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pdf2docx import Converter
 from pydantic import BaseModel, Field
 
+from app.documents import create_document, delete_document, get_document, init_documents_db, list_documents, update_document
 from app.intelligence import analyze_document
 from app.pdf_engine import inspect_page
 from app.platform import (
@@ -48,6 +49,7 @@ _RATE = {}
 app = FastAPI(title="PDF to Word Professional Platform", version=APP_VERSION, description="Professional PDF to Word conversion platform with OCR, document intelligence, workspace and API foundations.")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 init_platform_db()
+init_documents_db()
 
 class RegisterPayload(BaseModel):
     email: str = Field(min_length=5, max_length=254)
@@ -59,6 +61,17 @@ class LoginPayload(BaseModel):
 
 class ApiKeyPayload(BaseModel):
     name: str = Field(default="API key", min_length=1, max_length=80)
+
+class DocumentCreatePayload(BaseModel):
+    title: str = Field(default="Untitled document", min_length=1, max_length=255)
+    source_filename: str | None = Field(default=None, max_length=255)
+    source_type: str = Field(default="docx", min_length=1, max_length=32)
+    content_html: str = Field(default="", max_length=2_000_000)
+
+class DocumentUpdatePayload(BaseModel):
+    title: str | None = Field(default=None, max_length=255)
+    content_html: str | None = Field(default=None, max_length=2_000_000)
+    status: str | None = Field(default=None, max_length=32)
 
 def safe_stem(filename):
     stem = re.sub(r"[^a-zA-Z0-9._-]+", "-", Path(filename).stem).strip("-._")
@@ -75,7 +88,6 @@ def is_pdf_signature(path):
         return False
 
 def page_needs_ocr(page):
-    """Use V2.5 preflight so images do not force OCR when text is selectable."""
     return bool(inspect_page(page)["needs_ocr"])
 
 def ocr_page_text(page):
@@ -83,7 +95,6 @@ def ocr_page_text(page):
     return pytesseract.image_to_string(pix.tobytes("png"), lang=OCR_LANG).strip()
 
 def _apply_page_geometry(document, page):
-    """Apply PDF page dimensions/orientation to a generated DOCX section."""
     geometry = inspect_page(page)["geometry"]
     width = max(float(geometry["width"]) / 72, 1.0)
     height = max(float(geometry["height"]) / 72, 1.0)
@@ -93,7 +104,6 @@ def _apply_page_geometry(document, page):
     section.orientation = WD_ORIENT.LANDSCAPE if geometry["orientation"] == "landscape" else WD_ORIENT.PORTRAIT
 
 def _validate_docx(path):
-    """Reject empty/corrupt DOCX output before it reaches the user."""
     if not path.exists() or path.stat().st_size < 512:
         raise RuntimeError("DOCX output is empty or incomplete.")
     try:
@@ -155,7 +165,6 @@ def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
                 page_docs.append(page_docx)
                 modes.append("native")
             except Exception:
-                # A single difficult page must not discard the rest of the document.
                 page_docs.append(ocr_page_to_docx(page, index, work_dir))
                 modes.append("ocr-fallback")
     finally:
@@ -189,7 +198,6 @@ def convert_single(pdf_path, docx_path, work_dir):
             _validate_docx(docx_path)
             return "native"
         except Exception:
-            # Retry page-by-page so one difficult layout does not fail the whole PDF.
             converter.close()
             modes = mixed_pdf_to_docx(pdf_path, docx_path, work_dir)
             return "mixed" if any(mode != "native" for mode in modes) else "native"
@@ -250,11 +258,11 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "pdf-to-word", "version": APP_VERSION, "ocr": True, "smart_analysis": True, "document_intelligence": True, "individual_downloads": True, "workspace": True, "api": True, "enterprise_foundation": True, "max_files": MAX_FILES, "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024), "platform": platform_status()}
+    return {"status": "ok", "service": "pdf-to-word", "version": APP_VERSION, "ocr": True, "smart_analysis": True, "document_intelligence": True, "individual_downloads": True, "workspace": True, "api": True, "enterprise_foundation": True, "documents": True, "max_files": MAX_FILES, "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024), "platform": platform_status()}
 
 @app.get("/api/platform")
 async def platform_info():
-    return {"version": APP_VERSION, "features": {"conversion_engine": True, "ocr_pro": True, "document_intelligence": True, "workspace": True, "cloud_foundation": True, "rest_api": True, "enterprise_foundation": True}, "platform": platform_status()}
+    return {"version": APP_VERSION, "features": {"conversion_engine": True, "ocr_pro": True, "document_intelligence": True, "workspace": True, "cloud_foundation": True, "rest_api": True, "enterprise_foundation": True, "user_documents": True}, "platform": platform_status()}
 
 @app.post("/api/auth/register")
 async def register(payload: RegisterPayload, response: Response):
@@ -291,6 +299,38 @@ async def history(session: str | None = Cookie(default=None, alias=SESSION_COOKI
 @app.get("/api/workspace/recent")
 async def recent(session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
     return {"items": list_history(require_user(session, x_api_key)["id"], 10)}
+
+@app.get("/api/documents")
+async def documents(session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
+    return {"items": list_documents(require_user(session, x_api_key)["id"])}
+
+@app.post("/api/documents")
+async def create_document_endpoint(payload: DocumentCreatePayload, session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
+    user = require_user(session, x_api_key)
+    return {"document": create_document(user["id"], payload.title, payload.source_filename, payload.source_type, payload.content_html)}
+
+@app.get("/api/documents/{document_id}")
+async def get_document_endpoint(document_id: str, session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
+    user = require_user(session, x_api_key)
+    document = get_document(user["id"], document_id)
+    if not document:
+        raise HTTPException(404, "Document not found.")
+    return {"document": document}
+
+@app.patch("/api/documents/{document_id}")
+async def update_document_endpoint(document_id: str, payload: DocumentUpdatePayload, session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
+    user = require_user(session, x_api_key)
+    document = update_document(user["id"], document_id, payload.title, payload.content_html, payload.status)
+    if not document:
+        raise HTTPException(404, "Document not found.")
+    return {"document": document}
+
+@app.delete("/api/documents/{document_id}")
+async def delete_document_endpoint(document_id: str, session: str | None = Cookie(default=None, alias=SESSION_COOKIE), x_api_key: str | None = Header(default=None)):
+    user = require_user(session, x_api_key)
+    if not delete_document(user["id"], document_id):
+        raise HTTPException(404, "Document not found.")
+    return {"status": "deleted", "id": document_id}
 
 @app.post("/api/keys")
 async def issue_key(payload: ApiKeyPayload, session: str | None = Cookie(default=None, alias=SESSION_COOKIE)):
