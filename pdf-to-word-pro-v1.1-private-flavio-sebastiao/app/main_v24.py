@@ -9,6 +9,8 @@ from time import monotonic
 import fitz
 import pytesseract
 from docx import Document
+from docx.enum.section import WD_ORIENT
+from docx.shared import Inches
 from docxcompose.composer import Composer
 from fastapi import BackgroundTasks, Cookie, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -80,6 +82,29 @@ def ocr_page_text(page):
     pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
     return pytesseract.image_to_string(pix.tobytes("png"), lang=OCR_LANG).strip()
 
+def _apply_page_geometry(document, page):
+    """Apply PDF page dimensions/orientation to a generated DOCX section."""
+    geometry = inspect_page(page)["geometry"]
+    width = max(float(geometry["width"]) / 72, 1.0)
+    height = max(float(geometry["height"]) / 72, 1.0)
+    section = document.sections[0]
+    section.page_width = Inches(width)
+    section.page_height = Inches(height)
+    section.orientation = WD_ORIENT.LANDSCAPE if geometry["orientation"] == "landscape" else WD_ORIENT.PORTRAIT
+
+def _validate_docx(path):
+    """Reject empty/corrupt DOCX output before it reaches the user."""
+    if not path.exists() or path.stat().st_size < 512:
+        raise RuntimeError("DOCX output is empty or incomplete.")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = set(archive.namelist())
+            if "[Content_Types].xml" not in names or "word/document.xml" not in names:
+                raise RuntimeError("DOCX package is invalid.")
+        Document(str(path))
+    except (zipfile.BadZipFile, OSError, ValueError) as exc:
+        raise RuntimeError("DOCX output could not be validated.") from exc
+
 def page_to_docx(pdf, index, output_dir):
     one = fitz.open()
     try:
@@ -99,6 +124,7 @@ def page_to_docx(pdf, index, output_dir):
 def ocr_page_to_docx(page, index, output_dir):
     output = output_dir / f"page-{index:05d}.docx"
     document = Document()
+    _apply_page_geometry(document, page)
     text = ocr_page_text(page)
     for line in text.splitlines():
         if line.strip():
@@ -106,6 +132,7 @@ def ocr_page_to_docx(page, index, output_dir):
     if not text:
         document.add_paragraph("[No text could be recognized on this page.]")
     document.save(output)
+    _validate_docx(output)
     return output
 
 def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
@@ -119,7 +146,13 @@ def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
                 modes.append("ocr")
                 continue
             try:
-                page_docs.append(page_to_docx(pdf, index, work_dir))
+                page_docx = page_to_docx(pdf, index, work_dir)
+                _validate_docx(page_docx)
+                native_document = Document(str(page_docx))
+                _apply_page_geometry(native_document, page)
+                native_document.save(page_docx)
+                _validate_docx(page_docx)
+                page_docs.append(page_docx)
                 modes.append("native")
             except Exception:
                 # A single difficult page must not discard the rest of the document.
@@ -137,6 +170,7 @@ def mixed_pdf_to_docx(pdf_path, docx_path, work_dir):
         composer.save(str(docx_path))
     finally:
         composer.reset()
+    _validate_docx(docx_path)
     return modes
 
 def convert_single(pdf_path, docx_path, work_dir):
@@ -152,6 +186,7 @@ def convert_single(pdf_path, docx_path, work_dir):
     try:
         try:
             converter.convert(str(docx_path))
+            _validate_docx(docx_path)
             return "native"
         except Exception:
             # Retry page-by-page so one difficult layout does not fail the whole PDF.
@@ -313,8 +348,7 @@ async def convert_pdf(request: Request, background_tasks: BackgroundTasks, files
             pdf = fitz.open(source)
             pages = pdf.page_count
             pdf.close()
-            if not output.exists():
-                raise RuntimeError("DOCX file was not generated.")
+            _validate_docx(output)
             name = upload.filename or f"document-{index + 1}.pdf"
             results.append((name, output, mode, pages))
             add_history(user["id"] if user else None, name, pages, mode, "completed")
