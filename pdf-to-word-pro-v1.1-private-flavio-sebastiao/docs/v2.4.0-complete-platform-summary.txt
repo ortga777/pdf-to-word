@@ -1,0 +1,5 @@
+V2.4.0 Complete Platform groups advanced conversion, OCR Pro foundations, document intelligence, workspace, API, cloud integration boundaries and enterprise foundations into one architectural milestone.
+
+Production note: ephemeral /tmp storage is not durable cloud storage. A persistent database adapter is required for durable accounts and history on serverless infrastructure.
+
+© 2026 FLÁVIO SEBASTIÃO. All rights reserved.
