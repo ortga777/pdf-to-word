@@ -13,7 +13,7 @@
       <span class="brand-mark">P</span>
       <span>PDFtoWord</span>
     </a>
-    <span class="private-badge">Private processing · V2</span>
+    <span class="private-badge">Private processing · V2.1</span>
   </header>
 
   <main>
@@ -23,7 +23,7 @@
       <p class="hero-copy">Convert native, scanned or mixed PDFs into DOCX files with automatic OCR detection.</p>
 
       <div class="converter-card">
-        <div id="dropzone" class="dropzone" tabindex="0">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF files">
           <div class="upload-icon">↑</div>
           <h2>Drop your PDFs here</h2>
           <p>or choose files from your computer</p>
@@ -33,6 +33,17 @@
         </div>
 
         <div id="fileList" class="file-list" aria-live="polite"></div>
+
+        <div class="progress-wrap" aria-label="Conversion progress">
+          <div class="progress-meta">
+            <span id="progressText">Ready</span>
+            <span id="progressValue">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Conversion progress">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+        </div>
+
         <button id="convertBtn" class="convert-btn" type="button" disabled>Convert PDF</button>
         <div id="status" class="status" aria-live="polite">Select one or more PDF files to begin.</div>
       </div>
@@ -53,7 +64,7 @@
 
     <section class="privacy">
       <div>
-        <div class="eyebrow">V2 PROCESSING</div>
+        <div class="eyebrow">V2.1 PROCESSING</div>
         <h2>Built for real documents.<br>Including scanned PDFs.</h2>
       </div>
       <p>Files are processed in temporary workspaces. PDF signatures are validated, filenames are sanitized, and temporary files are removed after processing.</p>
