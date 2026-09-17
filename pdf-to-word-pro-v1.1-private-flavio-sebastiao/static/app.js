@@ -4,12 +4,19 @@ const dropzone = document.getElementById("dropzone");
 const statusBox = document.getElementById("status");
 const fileList = document.getElementById("fileList");
 const convertBtn = document.getElementById("convertBtn");
+const converterCard = document.querySelector(".converter-card");
 const MAX_SIZE = 20 * 1024 * 1024;
 const MAX_FILES = 5;
 let selectedFiles = [];
 
 function setStatus(message) {
   statusBox.textContent = message;
+}
+
+function setProcessing(isProcessing) {
+  converterCard.classList.toggle("processing", isProcessing);
+  convertBtn.classList.toggle("loading", isProcessing);
+  convertBtn.setAttribute("aria-busy", isProcessing ? "true" : "false");
 }
 
 function validateFile(file) {
@@ -57,16 +64,20 @@ function addFiles(files) {
 async function convert() {
   if (!selectedFiles.length) return;
   convertBtn.disabled = true;
-  setStatus("Uploading and analyzing PDFs…");
+  setProcessing(true);
+  convertBtn.textContent = "Preparing…";
+  setStatus("Uploading and preparing your PDF…");
   const formData = new FormData();
   selectedFiles.forEach((file) => formData.append("files", file));
 
   try {
+    convertBtn.textContent = "Analyzing…";
     setStatus("Analyzing PDF structure and detecting scanned pages…");
     const infoResponse = await fetch("/api/convert-info", { method: "POST", body: formData });
     if (!infoResponse.ok) throw new Error("Could not analyze the PDF files.");
     const info = await infoResponse.json();
     const ocrPages = info.files.reduce((sum, item) => sum + item.ocr_pages, 0);
+    convertBtn.textContent = "Converting…";
     setStatus(ocrPages ? `OCR required for ${ocrPages} page${ocrPages > 1 ? "s" : ""}. Converting…` : "Extracting content and building DOCX…");
 
     const convertData = new FormData();
@@ -98,7 +109,9 @@ async function convert() {
   } catch (error) {
     setStatus(error.message || "Conversion failed. Please try again.");
   } finally {
-    convertBtn.disabled = false;
+    setProcessing(false);
+    convertBtn.disabled = selectedFiles.length === 0;
+    convertBtn.textContent = selectedFiles.length > 1 ? `Convert ${selectedFiles.length} PDFs` : "Convert PDF";
   }
 }
 
