@@ -1,6 +1,8 @@
 """Production entrypoint for PDF to Word Professional Platform V2.5.2."""
+import hashlib
 import json
 import os
+import time
 
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -20,6 +22,8 @@ init_email_verification_db()
 
 SESSION_COOKIE = "ptw_session"
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "1") == "1"
+RESEND_WINDOW_SECONDS = int(os.getenv("EMAIL_RESEND_WINDOW_SECONDS", "600"))
+_RESEND_RATE = {}
 
 
 def _cookie_kwargs():
@@ -30,6 +34,17 @@ def _cookie_kwargs():
         "secure": COOKIE_SECURE,
         "max_age": SESSION_TTL,
     }
+
+
+def _resend_allowed(request, email):
+    identity = f"{request.client.host if request.client else 'unknown'}:{email}".encode("utf-8")
+    key = hashlib.sha256(identity).hexdigest()
+    now = time.time()
+    last = _RESEND_RATE.get(key, 0)
+    if now - last < RESEND_WINDOW_SECONDS:
+        return False
+    _RESEND_RATE[key] = now
+    return True
 
 
 @app.middleware("http")
@@ -44,7 +59,7 @@ async def email_verification_middleware(request, call_next):
             user_id, normalized_email = create_user(email, password)
             try:
                 start_email_verification(user_id, normalized_email)
-            except Exception as exc:
+            except Exception:
                 return JSONResponse(
                     status_code=503,
                     content={"detail": "Account created, but the verification email could not be sent. Configure the email service and use resend verification."},
@@ -93,6 +108,8 @@ async def email_verification_middleware(request, call_next):
             email = str(payload.get("email", "")).strip().lower()
             if not email or "@" not in email:
                 return JSONResponse(status_code=400, content={"detail": "A valid email address is required."})
+            if not _resend_allowed(request, email):
+                return JSONResponse(status_code=429, content={"detail": "Please wait before requesting another verification email."})
             try:
                 resend_verification(email)
             except RuntimeError as exc:
