@@ -24,6 +24,15 @@ def _column_count(blocks: list[tuple]) -> int:
     return min(max(len(groups), 1), 4)
 
 
+def _table_count(page) -> int:
+    """Detect tables when the installed PyMuPDF build supports table finding."""
+    try:
+        finder = page.find_tables()
+        return len(finder.tables) if finder else 0
+    except Exception:
+        return 0
+
+
 def inspect_page(page) -> dict:
     text = (page.get_text("text") or "").strip()
     words = page.get_text("words") or []
@@ -32,6 +41,7 @@ def inspect_page(page) -> dict:
     drawings = page.get_drawings() or []
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     list_items = sum(bool(_LIST_RE.match(line)) for line in lines)
+    tables = _table_count(page)
 
     font_sizes = []
     try:
@@ -55,9 +65,18 @@ def inspect_page(page) -> dict:
         except Exception:
             continue
 
-    # A page containing a small logo/photo plus substantial selectable text is not OCR-only.
+    # A small logo/photo plus substantial selectable text is not OCR-only.
     image_coverage = min(image_area / page_area, 1.0)
     needs_ocr = len(text) < 20 or (not words and image_coverage >= 0.08)
+    columns = _column_count(blocks)
+    complexity = min(
+        100,
+        len(blocks) * 2
+        + len(images) * 5
+        + len(drawings)
+        + tables * 8
+        + max(0, columns - 1) * 12,
+    )
 
     return {
         "characters": len(text),
@@ -66,12 +85,13 @@ def inspect_page(page) -> dict:
         "blocks": len(blocks),
         "drawings": len(drawings),
         "lists": list_items,
-        "columns": _column_count(blocks),
+        "tables": tables,
+        "columns": columns,
         "image_coverage": round(image_coverage, 4),
         "dominant_font_size": dominant_font,
         "max_font_size": max_font,
         "needs_ocr": needs_ocr,
-        "complexity": min(100, len(blocks) * 2 + len(images) * 5 + len(drawings) + max(0, _column_count(blocks) - 1) * 12),
+        "complexity": complexity,
     }
 
 
@@ -92,7 +112,7 @@ def inspect_pdf(pdf_path) -> dict:
             "encrypted": encrypted,
             "ocr_pages": sum(page["needs_ocr"] for page in pages),
             "image_pages": sum(page["images"] > 0 for page in pages),
-            "table_pages": sum(page.get("tables", 0) > 0 for page in pages),
+            "table_pages": sum(page["tables"] > 0 for page in pages),
             "columns_pages": sum(page["columns"] > 1 for page in pages),
             "complexity": round(sum(page["complexity"] for page in pages) / len(pages), 1) if pages else 0,
             "pages": pages,
