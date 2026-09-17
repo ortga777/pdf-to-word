@@ -1,0 +1,1 @@
+V2.4 platform services are implemented in app/platform.py and app/platform_api.py. The main application will expose them in the final integration commit.
