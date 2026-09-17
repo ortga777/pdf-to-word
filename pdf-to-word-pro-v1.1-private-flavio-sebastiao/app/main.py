@@ -1,4 +1,3 @@
-import io
 import os
 import re
 import shutil
@@ -10,7 +9,7 @@ import fitz
 import pytesseract
 from docx import Document
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pdf2docx import Converter
 
@@ -50,9 +49,13 @@ def page_needs_ocr(page: fitz.Page) -> bool:
     text = page.get_text("text").strip()
     if len(text) >= 20:
         return False
-    drawings = len(page.get_drawings())
-    images = len(page.get_images(full=True))
-    return images > 0 or drawings > 0 or len(text) < 20
+    return bool(page.get_images(full=True)) or len(text) < 20
+
+
+def ocr_page_text(page: fitz.Page) -> str:
+    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+    image = pix.tobytes("png")
+    return pytesseract.image_to_string(image, lang=OCR_LANG).strip()
 
 
 def ocr_pdf_to_docx(pdf_path: Path, docx_path: Path) -> None:
@@ -62,9 +65,7 @@ def ocr_pdf_to_docx(pdf_path: Path, docx_path: Path) -> None:
         for index, page in enumerate(pdf):
             text = page.get_text("text").strip()
             if page_needs_ocr(page):
-                pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
-                image = pix.tobytes("png")
-                text = pytesseract.image_to_string(image, lang=OCR_LANG).strip()
+                text = ocr_page_text(page)
 
             if text:
                 if index:
@@ -82,11 +83,13 @@ def ocr_pdf_to_docx(pdf_path: Path, docx_path: Path) -> None:
 def convert_single(pdf_path: Path, docx_path: Path) -> str:
     pdf = fitz.open(pdf_path)
     try:
-        needs_ocr = any(page_needs_ocr(page) for page in pdf)
+        ocr_pages = [page_needs_ocr(page) for page in pdf]
     finally:
         pdf.close()
 
-    if needs_ocr:
+    if any(ocr_pages):
+        # Page-level OCR is used for scanned or image-only pages.
+        # Native PDFs without scanned pages keep the pdf2docx path.
         ocr_pdf_to_docx(pdf_path, docx_path)
         return "ocr"
 
@@ -119,6 +122,21 @@ async def save_upload(upload: UploadFile, target: Path) -> None:
         raise HTTPException(status_code=400, detail=f"{filename} is not a valid PDF file.")
 
 
+async def analyze_file(upload: UploadFile, target: Path) -> dict:
+    await save_upload(upload, target)
+    pdf = fitz.open(target)
+    try:
+        ocr_pages = sum(1 for page in pdf if page_needs_ocr(page))
+        return {
+            "filename": upload.filename,
+            "pages": pdf.page_count,
+            "ocr_pages": ocr_pages,
+            "mode": "ocr" if ocr_pages else "native"
+        }
+    finally:
+        pdf.close()
+
+
 @app.get("/")
 async def home():
     return FileResponse("static/index.html")
@@ -134,6 +152,24 @@ async def health():
         "max_files": MAX_FILES,
         "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024)
     }
+
+
+@app.post("/api/convert-info")
+async def convert_info(files: list[UploadFile] = File(...)):
+    if not files or len(files) > MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"Upload between 1 and {MAX_FILES} PDF files.")
+
+    work_dir = tempfile.mkdtemp(prefix="pdf-to-word-info-")
+    try:
+        info = []
+        for index, upload in enumerate(files):
+            source = Path(work_dir) / f"input-{index}.pdf"
+            info.append(await analyze_file(upload, source))
+        return {"files": info}
+    except HTTPException:
+        raise
+    finally:
+        cleanup(work_dir)
 
 
 @app.post("/api/convert")
@@ -190,30 +226,3 @@ async def convert_pdf(
             status_code=422,
             detail="The PDF could not be converted. Check the file or try a different PDF."
         ) from exc
-
-
-@app.post("/api/convert-info")
-async def convert_info(files: list[UploadFile] = File(...)):
-    if not files or len(files) > MAX_FILES:
-        raise HTTPException(status_code=400, detail=f"Upload between 1 and {MAX_FILES} PDF files.")
-
-    work_dir = tempfile.mkdtemp(prefix="pdf-to-word-info-")
-    info = []
-    try:
-        for index, upload in enumerate(files):
-            source = Path(work_dir) / f"input-{index}.pdf"
-            await save_upload(upload, source)
-            pdf = fitz.open(source)
-            try:
-                ocr_pages = sum(1 for page in pdf if page_needs_ocr(page))
-                info.append({
-                    "filename": upload.filename,
-                    "pages": pdf.page_count,
-                    "ocr_pages": ocr_pages,
-                    "mode": "ocr" if ocr_pages else "native"
-                })
-            finally:
-                pdf.close()
-        return {"files": info}
-    finally:
-        cleanup(work_dir)
