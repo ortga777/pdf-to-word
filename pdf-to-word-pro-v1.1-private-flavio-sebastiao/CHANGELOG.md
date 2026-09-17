@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.3.0] - 2026-09-17
+
+### Added
+
+- Smart PDF analysis metadata before conversion
+- Native, OCR and hybrid conversion mode reporting
+- Per-file progress bars with clear conversion stages
+- Queue counter and one-click queue clearing
+- More informative file cards with page count and detected conversion mode
+- Professional upload pulse and drag-and-drop motion
+- Improved responsive behavior for file actions and conversion controls
+
+### Changed
+
+- Conversion interface now communicates the selected processing path before DOCX generation
+- Backend health metadata now exposes smart analysis and individual-download capabilities
+- Conversion feedback distinguishes preparation, analysis, conversion and finalization
+- V2.3 UI motion remains lightweight and respects reduced-motion preferences
+
+### Maintained
+
+- Individual DOCX downloads with explicit confirmation
+- Retry action for failed individual conversions
+- OCR detection and processing
+- PDF signature validation
+- Temporary processing workspace cleanup
+- Existing V2.2 interactive UX
+- Proprietary project attribution to FLÁVIO SEBASTIÃO
+
 ## [2.2.0] - 2026-09-17
 
 ### Added

@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pdf2docx import Converter
 
-APP_VERSION = os.getenv("APP_VERSION", "2.0.0")
+APP_VERSION = os.getenv("APP_VERSION", "2.3.0")
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "20")) * 1024 * 1024
 MAX_FILES = int(os.getenv("MAX_FILES", "5"))
 OCR_LANG = os.getenv("OCR_LANG", "eng+por")
@@ -22,7 +22,7 @@ OCR_LANG = os.getenv("OCR_LANG", "eng+por")
 app = FastAPI(
     title="PDF to Word",
     version=APP_VERSION,
-    description="Proprietary PDF to Word conversion service with OCR."
+    description="Proprietary PDF to Word conversion service with automatic analysis and OCR."
 )
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -163,11 +163,14 @@ async def analyze_file(upload: UploadFile, target: Path) -> dict:
     pdf = fitz.open(target)
     try:
         ocr_pages = sum(1 for page in pdf if page_needs_ocr(page))
+        pages = pdf.page_count
+        mode = "ocr" if ocr_pages == pages else "mixed" if ocr_pages else "native"
         return {
             "filename": upload.filename,
-            "pages": pdf.page_count,
+            "pages": pages,
             "ocr_pages": ocr_pages,
-            "mode": "ocr" if ocr_pages == pdf.page_count else "mixed" if ocr_pages else "native"
+            "mode": mode,
+            "conversion": "OCR" if mode == "ocr" else "Native" if mode == "native" else "Hybrid"
         }
     finally:
         pdf.close()
@@ -185,6 +188,8 @@ async def health():
         "service": "pdf-to-word",
         "version": APP_VERSION,
         "ocr": True,
+        "smart_analysis": True,
+        "individual_downloads": True,
         "max_files": MAX_FILES,
         "max_file_size_mb": MAX_FILE_SIZE // (1024 * 1024)
     }

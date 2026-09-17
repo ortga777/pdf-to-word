@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Professional PDF to Word converter with OCR and multi-file conversion.">
+  <meta name="description" content="Professional PDF to Word converter with automatic PDF analysis, OCR and individual DOCX downloads.">
   <title>PDF to Word — Professional DOCX Converter</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -13,18 +13,19 @@
       <span class="brand-mark">P</span>
       <span>PDFtoWord</span>
     </a>
-    <span class="private-badge">Private processing · V2.2</span>
+    <span class="private-badge">Private processing · V2.3</span>
   </header>
 
   <main>
     <section class="hero">
-      <div class="eyebrow">PROFESSIONAL PDF CONVERSION</div>
+      <div class="eyebrow">SMART PDF CONVERSION</div>
       <h1>Turn PDFs into<br><span>editable Word documents.</span></h1>
-      <p class="hero-copy">Convert native, scanned or mixed PDFs into DOCX files with automatic OCR detection.</p>
+      <p class="hero-copy">Analyze native, scanned or mixed PDFs automatically, then convert each document into an individual DOCX.</p>
 
       <div class="converter-card">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF files">
-          <div class="upload-icon">↑</div>
+          <div class="upload-icon" aria-hidden="true"><span>↑</span></div>
+          <div class="upload-pulse" aria-hidden="true"></div>
           <h2>Drop your PDFs here</h2>
           <p>or choose files from your computer</p>
           <button id="chooseBtn" type="button">Choose PDF files</button>
@@ -32,6 +33,10 @@
           <div class="limit">PDF only · Maximum 20 MB each · Up to 5 files</div>
         </div>
 
+        <div class="queue-head" aria-hidden="true">
+          <span>Your documents</span>
+          <span id="queueCount">0 / 5</span>
+        </div>
         <div id="fileList" class="file-list" aria-live="polite"></div>
 
         <div class="progress-wrap" aria-label="Conversion progress">
@@ -42,40 +47,45 @@
           <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Conversion progress">
             <div id="progressBar" class="progress-bar"></div>
           </div>
+          <div id="progressSubtext" class="progress-subtext">Waiting for a PDF.</div>
         </div>
 
-        <button id="convertBtn" class="convert-btn" type="button" disabled>Convert PDF</button>
+        <div class="convert-row">
+          <button id="clearBtn" class="clear-btn" type="button" disabled>Clear</button>
+          <button id="convertBtn" class="convert-btn" type="button" disabled>Convert PDF</button>
+        </div>
         <div id="status" class="status" aria-live="polite">Select one or more PDF files to begin.</div>
       </div>
 
       <div class="trust-row">
         <span>NO INSTALLATION</span>
+        <span>AUTO ANALYSIS</span>
         <span>OCR SUPPORT</span>
-        <span>DOCX OUTPUT</span>
+        <span>INDIVIDUAL DOCX</span>
         <span>TEMPORARY PROCESSING</span>
       </div>
     </section>
 
     <section class="steps">
-      <article><span>01</span><h3>Upload</h3><p>Select one or more PDFs or drag them into the converter.</p></article>
-      <article><span>02</span><h3>Analyze & Convert</h3><p>Native text is converted directly; scanned pages are processed with OCR.</p></article>
-      <article><span>03</span><h3>Download</h3><p>Each converted PDF returns an individual DOCX with download confirmation.</p></article>
+      <article><span>01</span><h3>Upload</h3><p>Select up to five PDFs or drag them into the converter.</p></article>
+      <article><span>02</span><h3>Analyze & Convert</h3><p>The service detects native, scanned or mixed pages and selects the appropriate conversion path.</p></article>
+      <article><span>03</span><h3>Download</h3><p>Each completed document gets its own DOCX download with confirmation.</p></article>
     </section>
 
     <section class="privacy">
       <div>
-        <div class="eyebrow">V2.2 INTERACTIVE PROCESSING</div>
+        <div class="eyebrow">SMART PROCESSING · V2.3</div>
         <h2>Built for real documents.<br>Including scanned PDFs.</h2>
       </div>
-      <p>Files are processed in temporary workspaces. PDF signatures are validated, filenames are sanitized, and temporary files are removed after processing.</p>
+      <p>Files are processed in temporary workspaces. PDF signatures are validated, filenames are sanitized, conversion mode is analyzed automatically, and temporary files are removed after processing.</p>
     </section>
   </main>
 
   <div id="downloadModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="downloadTitle" aria-describedby="downloadDescription" hidden>
     <div class="modal-panel">
-      <div class="modal-eyebrow">DOWNLOAD</div>
+      <div class="modal-eyebrow">DOWNLOAD READY</div>
       <h2 id="downloadTitle">Confirm download</h2>
-      <p id="downloadDescription">Do you want to download this Word document?</p>
+      <p id="downloadDescription">Your Word document is ready. Do you want to download it now?</p>
       <div id="modalFileName" class="modal-file-name"></div>
       <div class="modal-actions">
         <button id="cancelDownloadBtn" type="button" class="modal-cancel">Cancel</button>
