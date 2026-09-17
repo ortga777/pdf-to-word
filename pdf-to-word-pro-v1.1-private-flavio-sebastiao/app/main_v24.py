@@ -17,6 +17,7 @@ from pdf2docx import Converter
 from pydantic import BaseModel, Field
 
 from app.intelligence import analyze_document
+from app.pdf_engine import inspect_page
 from app.platform import (
     RATE_LIMIT_PER_MINUTE,
     SESSION_TTL,
@@ -72,8 +73,8 @@ def is_pdf_signature(path):
         return False
 
 def page_needs_ocr(page):
-    text = page.get_text("text").strip()
-    return bool(page.get_images(full=True)) or len(text) < 20
+    """Use V2.5 preflight so images do not force OCR when text is selectable."""
+    return bool(inspect_page(page)["needs_ocr"])
 
 def ocr_page_text(page):
     pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
@@ -162,9 +163,10 @@ async def analyze_file(upload, target):
     pdf = fitz.open(target)
     try:
         pages = pdf.page_count
-        ocr_pages = sum(page_needs_ocr(page) for page in pdf)
+        preflight = [inspect_page(page) for page in pdf]
     finally:
         pdf.close()
+    ocr_pages = sum(page["needs_ocr"] for page in preflight)
     mode = "ocr" if ocr_pages == pages else "mixed" if ocr_pages else "native"
     return {"filename": upload.filename, "pages": pages, "ocr_pages": ocr_pages, "mode": mode, "conversion": "OCR" if mode == "ocr" else "Native" if mode == "native" else "Hybrid", "intelligence": analyze_document(target)}
 
@@ -279,7 +281,7 @@ async def convert_pdf(request: Request, background_tasks: BackgroundTasks, files
     if not files or len(files) > MAX_FILES:
         raise HTTPException(400, f"Upload between 1 and {MAX_FILES} PDF files.")
     user = current_user(session, x_api_key)
-    work = tempfile.mkdtemp(prefix="ptw-v2.4-")
+    work = tempfile.mkdtemp(prefix="ptw-v2.5-")
     results = []
     try:
         for index, upload in enumerate(files):
