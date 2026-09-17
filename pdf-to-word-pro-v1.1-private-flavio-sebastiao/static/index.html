@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Professional PDF to Word converter. Convert PDF files to editable DOCX documents.">
+  <meta name="description" content="Professional PDF to Word converter with OCR and multi-file conversion.">
   <title>PDF to Word — Professional DOCX Converter</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -13,66 +13,50 @@
       <span class="brand-mark">P</span>
       <span>PDFtoWord</span>
     </a>
-    <span class="private-badge">Private processing</span>
+    <span class="private-badge">Private processing · V2</span>
   </header>
 
   <main>
     <section class="hero">
       <div class="eyebrow">PROFESSIONAL PDF CONVERSION</div>
       <h1>Turn PDFs into<br><span>editable Word documents.</span></h1>
-      <p class="hero-copy">
-        Convert your PDF into a clean DOCX file through a fast, focused and
-        privacy-conscious workflow.
-      </p>
+      <p class="hero-copy">Convert native, scanned or mixed PDFs into DOCX files with automatic OCR detection.</p>
 
       <div class="converter-card">
         <div id="dropzone" class="dropzone" tabindex="0">
           <div class="upload-icon">↑</div>
-          <h2>Drop your PDF here</h2>
-          <p>or choose a file from your computer</p>
-          <button id="chooseBtn" type="button">Choose PDF</button>
-          <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden>
-          <div class="limit">PDF only · Maximum 20 MB</div>
+          <h2>Drop your PDFs here</h2>
+          <p>or choose files from your computer</p>
+          <button id="chooseBtn" type="button">Choose PDF files</button>
+          <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+          <div class="limit">PDF only · Maximum 20 MB each · Up to 5 files</div>
         </div>
 
-        <div id="status" class="status" aria-live="polite"></div>
+        <div id="fileList" class="file-list" aria-live="polite"></div>
+        <button id="convertBtn" class="convert-btn" type="button" disabled>Convert PDF</button>
+        <div id="status" class="status" aria-live="polite">Select one or more PDF files to begin.</div>
       </div>
 
       <div class="trust-row">
         <span>NO INSTALLATION</span>
+        <span>OCR SUPPORT</span>
         <span>DOCX OUTPUT</span>
         <span>TEMPORARY PROCESSING</span>
       </div>
     </section>
 
     <section class="steps">
-      <article>
-        <span>01</span>
-        <h3>Upload</h3>
-        <p>Select a PDF or drag it into the converter.</p>
-      </article>
-      <article>
-        <span>02</span>
-        <h3>Convert</h3>
-        <p>The document is processed into an editable Word file.</p>
-      </article>
-      <article>
-        <span>03</span>
-        <h3>Download</h3>
-        <p>Your DOCX file is returned automatically.</p>
-      </article>
+      <article><span>01</span><h3>Upload</h3><p>Select one or more PDFs or drag them into the converter.</p></article>
+      <article><span>02</span><h3>Analyze & Convert</h3><p>Native text is converted directly; scanned pages are processed with OCR.</p></article>
+      <article><span>03</span><h3>Download</h3><p>One PDF returns a DOCX. Multiple PDFs are packaged in a ZIP.</p></article>
     </section>
 
     <section class="privacy">
       <div>
-        <div class="eyebrow">DESIGNED FOR DOCUMENTS</div>
-        <h2>A focused tool.<br>Nothing unnecessary.</h2>
+        <div class="eyebrow">V2 PROCESSING</div>
+        <h2>Built for real documents.<br>Including scanned PDFs.</h2>
       </div>
-      <p>
-        PDF to Word is built around one job: converting PDFs into editable
-        Word documents. Files are processed temporarily rather than kept as a
-        permanent document library in this version.
-      </p>
+      <p>Files are processed in temporary workspaces. PDF signatures are validated, filenames are sanitized, and temporary files are removed after processing.</p>
     </section>
   </main>
 
