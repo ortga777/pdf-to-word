@@ -33,6 +33,20 @@ def _table_count(page) -> int:
         return 0
 
 
+def _page_geometry(page) -> dict:
+    """Expose geometry so conversion diagnostics can explain page preservation."""
+    rect = page.rect
+    width = round(float(rect.width), 2)
+    height = round(float(rect.height), 2)
+    orientation = "landscape" if width > height else "portrait" if height > width else "square"
+    return {
+        "width": width,
+        "height": height,
+        "orientation": orientation,
+        "rotation": int(page.rotation or 0),
+    }
+
+
 def inspect_page(page) -> dict:
     text = (page.get_text("text") or "").strip()
     words = page.get_text("words") or []
@@ -43,6 +57,7 @@ def inspect_page(page) -> dict:
     list_items = sum(bool(_LIST_RE.match(line)) for line in lines)
     tables = _table_count(page)
     columns = _column_count(blocks)
+    geometry = _page_geometry(page)
 
     font_sizes = []
     try:
@@ -69,13 +84,15 @@ def inspect_page(page) -> dict:
     # A small logo/photo plus substantial selectable text is not OCR-only.
     image_coverage = min(image_area / page_area, 1.0)
     needs_ocr = len(text) < 20 or (not words and image_coverage >= 0.08)
+    image_heavy = image_coverage >= 0.35
     complexity = min(
         100,
         len(blocks) * 2
         + len(images) * 5
         + len(drawings)
         + tables * 10
-        + max(0, columns - 1) * 12,
+        + max(0, columns - 1) * 12
+        + (10 if image_heavy else 0),
     )
 
     return {
@@ -92,12 +109,13 @@ def inspect_page(page) -> dict:
         "max_font_size": max_font,
         "needs_ocr": needs_ocr,
         "complexity": complexity,
+        "geometry": geometry,
         "layout": {
             "has_tables": tables > 0,
             "has_images": len(images) > 0,
             "has_lists": list_items > 0,
             "has_columns": columns > 1,
-            "image_heavy": image_coverage >= 0.35,
+            "image_heavy": image_heavy,
         },
     }
 
@@ -114,6 +132,7 @@ def inspect_pdf(pdf_path) -> dict:
             info = inspect_page(page)
             info["page"] = number
             pages.append(info)
+        orientations = Counter(page["geometry"]["orientation"] for page in pages)
         return {
             "page_count": len(pages),
             "encrypted": encrypted,
@@ -121,6 +140,9 @@ def inspect_pdf(pdf_path) -> dict:
             "image_pages": sum(page["images"] > 0 for page in pages),
             "table_pages": sum(page["tables"] > 0 for page in pages),
             "columns_pages": sum(page["columns"] > 1 for page in pages),
+            "list_pages": sum(page["lists"] > 0 for page in pages),
+            "mixed_orientation": len(orientations) > 1,
+            "orientations": dict(orientations),
             "complexity": round(sum(page["complexity"] for page in pages) / len(pages), 1) if pages else 0,
             "pages": pages,
         }
