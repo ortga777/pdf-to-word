@@ -33,8 +33,24 @@ def _table_count(page) -> int:
         return 0
 
 
+def _page_size_name(width: float, height: float) -> str:
+    """Classify common page sizes while keeping custom sizes explicit."""
+    long_side, short_side = sorted((width, height), reverse=True)
+    known = {
+        "A4": (595, 842),
+        "A3": (842, 1191),
+        "A5": (420, 595),
+        "Letter": (612, 792),
+        "Legal": (612, 1008),
+    }
+    for name, (known_long, known_short) in known.items():
+        if abs(long_side - known_long) <= 12 and abs(short_side - known_short) <= 12:
+            return name
+    return "custom"
+
+
 def _page_geometry(page) -> dict:
-    """Expose geometry so conversion diagnostics can explain page preservation."""
+    """Expose geometry so conversion can preserve page orientation and size."""
     rect = page.rect
     width = round(float(rect.width), 2)
     height = round(float(rect.height), 2)
@@ -44,6 +60,7 @@ def _page_geometry(page) -> dict:
         "height": height,
         "orientation": orientation,
         "rotation": int(page.rotation or 0),
+        "size": _page_size_name(width, height),
     }
 
 
@@ -81,7 +98,6 @@ def inspect_page(page) -> dict:
         except Exception:
             continue
 
-    # A small logo/photo plus substantial selectable text is not OCR-only.
     image_coverage = min(image_area / page_area, 1.0)
     needs_ocr = len(text) < 20 or (not words and image_coverage >= 0.08)
     image_heavy = image_coverage >= 0.35
@@ -133,6 +149,7 @@ def inspect_pdf(pdf_path) -> dict:
             info["page"] = number
             pages.append(info)
         orientations = Counter(page["geometry"]["orientation"] for page in pages)
+        sizes = Counter(page["geometry"]["size"] for page in pages)
         return {
             "page_count": len(pages),
             "encrypted": encrypted,
@@ -143,6 +160,8 @@ def inspect_pdf(pdf_path) -> dict:
             "list_pages": sum(page["lists"] > 0 for page in pages),
             "mixed_orientation": len(orientations) > 1,
             "orientations": dict(orientations),
+            "page_sizes": dict(sizes),
+            "mixed_page_sizes": len(sizes) > 1,
             "complexity": round(sum(page["complexity"] for page in pages) / len(pages), 1) if pages else 0,
             "pages": pages,
         }
