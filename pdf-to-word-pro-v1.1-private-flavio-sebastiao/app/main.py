@@ -8,6 +8,7 @@ from pathlib import Path
 import fitz
 import pytesseract
 from docx import Document
+from docxcompose.composer import Composer
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -58,29 +59,66 @@ def ocr_page_text(page: fitz.Page) -> str:
     return pytesseract.image_to_string(image, lang=OCR_LANG).strip()
 
 
-def ocr_pdf_to_docx(pdf_path: Path, docx_path: Path) -> None:
-    pdf = fitz.open(pdf_path)
+def page_to_docx(pdf: fitz.Document, index: int, output_dir: Path) -> Path:
+    page_pdf = fitz.open()
+    try:
+        page_pdf.insert_pdf(pdf, from_page=index, to_page=index)
+        page_pdf_path = output_dir / f"page-{index:05d}.pdf"
+        page_pdf.save(page_pdf_path)
+    finally:
+        page_pdf.close()
+
+    page_docx = output_dir / f"page-{index:05d}.docx"
+    converter = Converter(str(page_pdf_path))
+    try:
+        converter.convert(str(page_docx))
+    finally:
+        converter.close()
+    return page_docx
+
+
+def ocr_page_to_docx(page: fitz.Page, index: int, output_dir: Path) -> Path:
+    page_docx = output_dir / f"page-{index:05d}.docx"
     document = Document()
+    text = ocr_page_text(page)
+    if text:
+        for line in text.splitlines():
+            line = line.strip()
+            if line:
+                document.add_paragraph(line)
+    else:
+        document.add_paragraph("[No text could be recognized on this page.]" )
+    document.save(page_docx)
+    return page_docx
+
+
+def mixed_pdf_to_docx(pdf_path: Path, docx_path: Path, work_dir: Path) -> None:
+    pdf = fitz.open(pdf_path)
+    page_docs: list[Path] = []
     try:
         for index, page in enumerate(pdf):
-            text = page.get_text("text").strip()
             if page_needs_ocr(page):
-                text = ocr_page_text(page)
-
-            if text:
-                if index:
-                    document.add_page_break()
-                for line in text.splitlines():
-                    line = line.strip()
-                    if line:
-                        document.add_paragraph(line)
-
-        document.save(docx_path)
+                page_docx = ocr_page_to_docx(page, index, work_dir)
+            else:
+                page_docx = page_to_docx(pdf, index, work_dir)
+            page_docs.append(page_docx)
     finally:
         pdf.close()
 
+    if not page_docs:
+        raise RuntimeError("The PDF contains no pages.")
 
-def convert_single(pdf_path: Path, docx_path: Path) -> str:
+    master = Document(str(page_docs[0]))
+    composer = Composer(master)
+    try:
+        for page_docx in page_docs[1:]:
+            composer.append(Document(str(page_docx)))
+        composer.save(str(docx_path))
+    finally:
+        composer.reset()
+
+
+def convert_single(pdf_path: Path, docx_path: Path, work_dir: Path) -> str:
     pdf = fitz.open(pdf_path)
     try:
         ocr_pages = [page_needs_ocr(page) for page in pdf]
@@ -88,10 +126,8 @@ def convert_single(pdf_path: Path, docx_path: Path) -> str:
         pdf.close()
 
     if any(ocr_pages):
-        # Page-level OCR is used for scanned or image-only pages.
-        # Native PDFs without scanned pages keep the pdf2docx path.
-        ocr_pdf_to_docx(pdf_path, docx_path)
-        return "ocr"
+        mixed_pdf_to_docx(pdf_path, docx_path, work_dir)
+        return "ocr" if all(ocr_pages) else "mixed"
 
     converter = Converter(str(pdf_path))
     try:
@@ -131,7 +167,7 @@ async def analyze_file(upload: UploadFile, target: Path) -> dict:
             "filename": upload.filename,
             "pages": pdf.page_count,
             "ocr_pages": ocr_pages,
-            "mode": "ocr" if ocr_pages else "native"
+            "mode": "ocr" if ocr_pages == pdf.page_count else "mixed" if ocr_pages else "native"
         }
     finally:
         pdf.close()
@@ -189,7 +225,7 @@ async def convert_pdf(
             await save_upload(upload, source)
 
             output = Path(work_dir) / f"{safe_stem(upload.filename or f'document-{index + 1}')}.docx"
-            mode = convert_single(source, output)
+            mode = convert_single(source, output, work_dir)
             if not output.exists():
                 raise RuntimeError("DOCX file was not generated.")
             results.append((upload.filename or f"document-{index + 1}.pdf", output, mode))
