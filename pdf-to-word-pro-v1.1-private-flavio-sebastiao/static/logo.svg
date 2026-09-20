@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 716" role="img" aria-labelledby="title desc">
+<title id="title">PDF to Word Professional</title>
+<desc id="desc">Minimal document conversion icon with PDF and Word documents connected by circular arrows.</desc>
+<defs>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F8CFF"/><stop offset="1" stop-color="#0757D5"/></linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#263241"/><stop offset="1" stop-color="#0E141C"/></linearGradient>
+</defs>
+<rect width="716" height="716" rx="120" fill="#fff"/>
+<g>
+  <path d="M150 154a42 42 0 0 1 42-42h178l72 72v270a42 42 0 0 1-42 42H192a42 42 0 0 1-42-42V154Z" fill="url(#dark)"/>
+  <path d="M370 112v60a12 12 0 0 0 12 12h60" fill="#AAB4C2"/>
+  <text x="273" y="310" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="800" fill="#fff">PDF</text>
+  <rect x="205" y="347" width="138" height="12" rx="6" fill="#fff" opacity=".95"/>
+  <rect x="205" y="375" width="88" height="12" rx="6" fill="#fff" opacity=".95"/>
+</g>
+<g>
+  <path d="M390 278a120 120 0 0 1 181 91l-37-22 12 78 70-38-38-22a170 170 0 0 0-246-126l58 39Z" fill="url(#blue)"/>
+  <path d="M326 438a120 120 0 0 1-181-91l37 22-12-78-70 38 38 22a170 170 0 0 0 246 126l-58-39Z" fill="url(#dark)"/>
+</g>
+<g>
+  <path d="M360 354a42 42 0 0 1 42-42h178l72 72v270a42 42 0 0 1-42 42H402a42 42 0 0 1-42-42V354Z" fill="url(#blue)"/>
+  <path d="M580 312v60a12 12 0 0 0 12 12h60" fill="#8BC0FF"/>
+  <text x="486" y="515" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="800" fill="#fff">W</text>
+  <rect x="417" y="553" width="138" height="12" rx="6" fill="#fff" opacity=".95"/>
+  <rect x="417" y="581" width="88" height="12" rx="6" fill="#fff" opacity=".95"/>
+</g>
+</svg>
