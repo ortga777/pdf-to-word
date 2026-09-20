@@ -1,128 +1,42 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Professional PDF to Word platform with smart PDF analysis, OCR and document editing.">
-  <title>PDFtoWord — Professional PDF Conversion</title>
-  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/editor.css">
-  <link rel="stylesheet" href="/static/auth.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Professional PDF to Word conversion with intelligent analysis and OCR.">
+<title>PDFtoWord — Professional document conversion</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/editor.css"><link rel="stylesheet" href="/static/auth.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="PDFtoWord home">
-      <img class="brand-logo" src="/static/logo.svg" alt="" aria-hidden="true">
-      <span class="brand-name"><strong>PDF</strong><span>toWord</span></span>
-    </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="#converter">Converter</a>
-      <a href="#workflow">How it works</a>
-      <a href="#security">Security</a>
-    </nav>
-    <div class="auth-entry">
-      <div id="authGuest"><button id="loginBtn" class="auth-btn" type="button">Sign in</button><button id="registerBtn" class="auth-btn primary" type="button">Create account</button></div>
-      <div id="authUser" hidden><span id="authEmail" class="auth-user"></span><button id="workspaceBtn" class="auth-btn" type="button">Workspace</button><button id="logoutBtn" class="auth-btn" type="button">Log out</button></div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero-shell">
-      <div class="hero-copy-block">
-        <div class="product-label"><span></span> DOCUMENT CONVERSION PLATFORM</div>
-        <h1>PDF in.<br><em>Word out.</em><br>Ready to work.</h1>
-        <p>Convert native, scanned and mixed PDFs with intelligent analysis, OCR support and a clean document workflow built for professional use.</p>
-        <div class="hero-points">
-          <div><strong>01</strong><span>Smart PDF analysis</span></div>
-          <div><strong>02</strong><span>Native + OCR conversion</span></div>
-          <div><strong>03</strong><span>Edit and export</span></div>
-        </div>
-      </div>
-
-      <div id="converter" class="converter-card">
-        <div class="converter-head">
-          <div><span class="converter-kicker">CONVERTER</span><h2>Convert your PDF</h2></div>
-          <span class="version-badge"><i></i> Private · V2.5.2</span>
-        </div>
-
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF files">
-          <div class="upload-icon"><img src="/static/logo.svg" alt="" aria-hidden="true"></div>
-          <div class="drop-copy"><strong>Drop PDF files here</strong><span>or choose files from your computer</span></div>
-          <button id="chooseBtn" type="button">Choose PDF files</button>
-          <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
-          <small>PDF only · up to 20 MB each · maximum 5 files</small>
-          <div class="drop-hint"><span>⌘</span> Secure browser upload <b>·</b> Automatic analysis</div>
-          <div class="upload-pulse" aria-hidden="true"></div>
-        </div>
-
-        <div class="queue-head" aria-hidden="true"><span>Conversion queue</span><span id="queueCount">0 / 5</span></div>
-        <div id="fileList" class="file-list" aria-live="polite"></div>
-
-        <div class="progress-wrap" aria-label="Conversion progress">
-          <div class="progress-meta"><span id="progressText">Ready</span><span id="progressValue">0%</span></div>
-          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Conversion progress"><div id="progressBar" class="progress-bar"></div></div>
-          <div id="progressSubtext" class="progress-subtext">Waiting for a PDF.</div>
-        </div>
-
-        <div class="convert-row">
-          <button id="clearBtn" class="clear-btn" type="button" disabled>Clear queue</button>
-          <button id="convertBtn" class="convert-btn" type="button" disabled>Convert PDF</button>
-        </div>
-        <div id="status" class="status" aria-live="polite">Select one or more PDF files to begin.</div>
-      </div>
-    </section>
-
-    <section class="platform-strip" aria-label="Platform capabilities">
-      <span><b>PDF → DOCX</b> Professional conversion</span>
-      <span><b>OCR</b> Scanned document support</span>
-      <span><b>5 FILES</b> Batch conversion</span>
-      <span><b>EDITOR</b> Built-in document workflow</span>
-    </section>
-
-    <section id="workflow" class="workflow-section">
-      <div class="section-heading">
-        <span class="section-label">WORKFLOW</span>
-        <h2>One document flow.<br><span>No unnecessary complexity.</span></h2>
-      </div>
-      <div class="workflow-grid">
-        <article><div class="step-number">01</div><h3>Upload</h3><p>Drop your PDF or select files from your computer. The queue keeps every document organized.</p></article>
-        <article><div class="step-number">02</div><h3>Analyze</h3><p>The engine checks pages, text, images and scan characteristics before choosing the conversion path.</p></article>
-        <article><div class="step-number">03</div><h3>Work</h3><p>Download the DOCX, open it in the editor and continue with your document workflow.</p></article>
-      </div>
-    </section>
-
-    <section id="security" class="security-section">
-      <div class="security-mark"><img src="/static/logo.svg" alt="" aria-hidden="true"></div>
-      <div><span class="section-label">PRIVATE BY DESIGN</span><h2>Your documents stay at the center.</h2><p>PDFtoWord is designed around controlled document processing, private workspaces and a focused professional interface.</p></div>
-      <div class="security-list"><div><b>01</b><span>Private workspace</span></div><div><b>02</b><span>Secure sessions</span></div><div><b>03</b><span>Conversion history</span></div></div>
-    </section>
-  </main>
-
-  <div id="downloadModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="downloadTitle" aria-describedby="downloadDescription" hidden>
-    <div class="modal-panel"><div class="modal-eyebrow">DOWNLOAD READY</div><h2 id="downloadTitle">Confirm download</h2><p id="downloadDescription">Your Word document is ready. Do you want to download it now?</p><div id="modalFileName" class="modal-file-name"></div><div class="modal-actions"><button id="cancelDownloadBtn" type="button" class="modal-cancel">Cancel</button><button id="confirmDownloadBtn" type="button" class="modal-confirm">Download DOCX</button></div></div>
-  </div>
-
-  <div id="authModal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
-    <div class="auth-panel">
-      <button id="authClose" class="auth-close" type="button" aria-label="Close">×</button>
-      <div class="auth-brand"><img src="/static/logo.svg" alt="" aria-hidden="true"><span>PDFtoWord</span></div>
-      <div class="auth-eyebrow">PRIVATE WORKSPACE</div>
-      <h2 id="authTitle">Welcome back</h2>
-      <p id="authDescription">Sign in to access your private document workspace.</p>
-      <form id="authForm" class="auth-form">
-        <div class="auth-field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
-        <div class="auth-field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></div>
-        <div id="authError" class="auth-error" aria-live="polite"></div>
-        <button id="authSubmit" class="auth-submit" type="submit">Sign in</button>
-      </form>
-      <div class="auth-actions"><span>New to PDFtoWord?</span><button id="authSwitch" class="auth-switch" type="button">Create an account</button></div>
-    </div>
-  </div>
-
-  <footer><div class="footer-brand"><img src="/static/logo.svg" alt="" aria-hidden="true"><span>PDFtoWord</span></div><div>© 2026 FLÁVIO SEBASTIÃO · Professional document platform</div></footer>
-  <script src="/static/app.js"></script>
-  <script src="/static/editor.js"></script>
-  <script src="/static/auth.js"></script>
-</body>
-</html>
+<header class="topbar">
+<a class="brand" href="/" aria-label="PDFtoWord home"><img class="brand-logo" src="/static/logo.svg" alt=""><span class="brand-name"><strong>PDF</strong><span>toWord</span></span></a>
+<nav class="topnav" aria-label="Primary"><a href="#converter">Converter</a><a href="#workflow">Process</a><a href="#security">Privacy</a></nav>
+<div class="auth-entry"><div id="authGuest"><button id="loginBtn" class="auth-btn">Sign in</button><button id="registerBtn" class="auth-btn primary">Create account</button></div><div id="authUser" hidden><span id="authEmail" class="auth-user"></span><button id="workspaceBtn" class="auth-btn">Workspace</button><button id="logoutBtn" class="auth-btn">Log out</button></div></div>
+</header>
+<main>
+<section class="hero">
+<div class="hero-copy"><div class="eyebrow"><span></span> PROFESSIONAL PDF CONVERSION</div><h1>Turn documents into <em>editable Word files.</em></h1><p>Accurate conversion for native and scanned PDFs, with intelligent analysis and OCR when needed.</p><div class="hero-meta"><span>Native PDF</span><span>OCR support</span><span>DOCX export</span></div></div>
+<div id="converter" class="converter">
+<div class="converter-top"><div><div class="converter-label">CONVERTER</div><h2>Start with a PDF</h2></div><div class="private-label"><i></i> Private processing</div></div>
+<div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF files">
+<div class="upload-icon"><img src="/static/logo.svg" alt=""></div>
+<strong>Drop PDF files here</strong><span>or choose from your computer</span>
+<button id="chooseBtn" type="button">Choose PDF files</button><input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+<small>PDF only · 20 MB each · up to 5 files</small>
+</div>
+<div class="queue-head"><span>Files</span><span id="queueCount">0 / 5</span></div>
+<div id="fileList" class="file-list" aria-live="polite"></div>
+<div class="progress-wrap"><div class="progress-meta"><span id="progressText">Ready</span><span id="progressValue">0%</span></div><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar" class="progress-bar"></div></div><div id="progressSubtext" class="progress-subtext">Waiting for a PDF.</div></div>
+<div class="convert-row"><button id="clearBtn" class="clear-btn" type="button" disabled>Clear</button><button id="convertBtn" class="convert-btn" type="button" disabled>Convert to Word</button></div>
+<div id="status" class="status" aria-live="polite">Select a PDF to begin.</div>
+</div>
+</section>
+<section class="capabilities"><div><b>01</b><span>PDF → DOCX</span><small>Professional conversion</small></div><div><b>02</b><span>Smart analysis</span><small>Page and layout detection</small></div><div><b>03</b><span>OCR</span><small>Scanned document support</small></div><div><b>04</b><span>Editor</span><small>Continue working after conversion</small></div></section>
+<section id="workflow" class="workflow"><div class="section-intro"><div class="eyebrow">PROCESS</div><h2>A simple document workflow.</h2><p>No unnecessary steps. Upload, convert, continue working.</p></div><div class="process"><article><b>01</b><h3>Upload</h3><p>Add one or more PDF files. Your queue stays organized from the first click.</p></article><article><b>02</b><h3>Convert</h3><p>The engine analyzes the document and selects native or OCR processing.</p></article><article><b>03</b><h3>Continue</h3><p>Download the DOCX or open it in the built-in editor for further work.</p></article></div></section>
+<section id="security" class="security"><div class="security-logo"><img src="/static/logo.svg" alt=""></div><div><div class="eyebrow">PRIVATE BY DESIGN</div><h2>Built around your documents.</h2><p>Private workspace foundations, controlled sessions and conversion history keep the product focused on professional document work.</p></div><div class="security-facts"><span>Private workspace</span><span>Secure sessions</span><span>Conversion history</span></div></section>
+</main>
+<div id="downloadModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="downloadTitle" hidden><div class="modal-panel"><div class="modal-eyebrow">DOWNLOAD READY</div><h2 id="downloadTitle">Confirm download</h2><p id="downloadDescription">Your Word document is ready. Do you want to download it now?</p><div id="modalFileName" class="modal-file-name"></div><div class="modal-actions"><button id="cancelDownloadBtn" type="button" class="modal-cancel">Cancel</button><button id="confirmDownloadBtn" type="button" class="modal-confirm">Download DOCX</button></div></div></div>
+<div id="authModal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden><div class="auth-panel"><button id="authClose" class="auth-close" type="button" aria-label="Close">×</button><div class="auth-brand"><img src="/static/logo.svg" alt=""><span>PDFtoWord</span></div><div class="auth-eyebrow">PRIVATE WORKSPACE</div><h2 id="authTitle">Welcome back</h2><p id="authDescription">Sign in to access your private document workspace.</p><form id="authForm" class="auth-form"><div class="auth-field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="auth-field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></div><div id="authError" class="auth-error" aria-live="polite"></div><button id="authSubmit" class="auth-submit" type="submit">Sign in</button></form><div class="auth-actions"><span>New to PDFtoWord?</span><button id="authSwitch" class="auth-switch" type="button">Create an account</button></div></div></div>
+<footer><div class="footer-brand"><img src="/static/logo.svg" alt=""><span>PDFtoWord</span></div><span>© 2026 FLÁVIO SEBASTIÃO</span></footer>
+<script src="/static/app.js"></script><script src="/static/editor.js"></script><script src="/static/auth.js"></script>
+</body></html>
