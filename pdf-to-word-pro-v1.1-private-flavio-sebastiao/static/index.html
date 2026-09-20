@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Professional PDF to Word converter with automatic PDF analysis, OCR, document editing and multi-format export.">
   <title>PDF to Word — Professional Document Platform</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/editor.css">
   <link rel="stylesheet" href="/static/auth.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="PDF to Word home"><span class="brand-mark">P</span><span>PDFtoWord</span></a>
-    <span class="private-badge">Private processing · V2.5</span>
+    <a class="brand" href="/" aria-label="PDF to Word home"><img class="brand-logo" src="/static/logo.svg" alt="" aria-hidden="true"><span class="brand-name"><strong>PDF</strong><span>toWord</span></span></a>
+    <span class="private-badge"><span class="status-dot"></span>Private processing · V2.5.2</span>
     <div class="auth-entry">
       <div id="authGuest"><button id="loginBtn" class="auth-btn" type="button">Sign in</button><button id="registerBtn" class="auth-btn primary" type="button">Create account</button></div>
       <div id="authUser" hidden><span id="authEmail" class="auth-user"></span><button id="workspaceBtn" class="auth-btn" type="button">Workspace</button><button id="logoutBtn" class="auth-btn" type="button">Log out</button></div>
@@ -25,7 +26,7 @@
       <p class="hero-copy">Analyze native, scanned or mixed PDFs automatically, convert them to Word, then open the result in the built-in document editor.</p>
       <div class="converter-card">
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF files">
-          <div class="upload-icon" aria-hidden="true"><span>↑</span></div><div class="upload-pulse" aria-hidden="true"></div>
+          <div class="upload-icon" aria-hidden="true"><img src="/static/logo.svg" alt=""></div><div class="upload-pulse" aria-hidden="true"></div>
           <h2>Drop your PDFs here</h2><p>or choose files from your computer</p>
           <button id="chooseBtn" type="button">Choose PDF files</button>
           <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
@@ -71,7 +72,7 @@
       <div class="auth-actions"><span>New to PDFtoWord?</span><button id="authSwitch" class="auth-switch" type="button">Create an account</button></div>
     </div>
   </div>
-  <footer><div>PDFtoWord</div><div>© 2026 FLÁVIO SEBASTIÃO · All rights reserved.</div></footer>
+  <footer><div class="footer-brand"><img src="/static/logo.svg" alt="" aria-hidden="true"><span>PDFtoWord</span></div><div>© 2026 FLÁVIO SEBASTIÃO · All rights reserved.</div></footer>
   <script src="/static/app.js"></script>
   <script src="/static/editor.js"></script>
   <script src="/static/auth.js"></script>
